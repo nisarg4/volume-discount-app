@@ -1,0 +1,86 @@
+{% comment %}
+  Product page volume discount widget.
+
+  Supports two config shapes in shop metafield "volume_discount.rules":
+
+  1) Single tier (old):
+     {
+       "products": ["gid://shopify/Product/9110561751258"],
+       "minQty": 2,
+       "percentOff": 37
+     }
+
+  2) Multi tier (current):
+     {
+       "products": ["gid://shopify/Product/9110561751258"],
+       "tiers": [
+         { "minQty": 3, "percentOff": 21 },
+         { "minQty": 2, "percentOff": 10 },
+         { "minQty": 4, "percentOff": 15 }
+       ]
+     }
+{% endcomment %}
+
+{% assign config_field = shop.metafields.volume_discount.rules %}
+
+{% if config_field and config_field.value %}
+  {% assign config = config_field.value | parse_json %}
+
+  {%- comment -%}
+    Build GID for the current product:
+    "gid://shopify/Product/<numeric product id>"
+  {%- endcomment -%}
+  {% assign product_gid_prefix = "gid://shopify/Product/" %}
+  {% assign current_product_gid = product_gid_prefix | append: product.id %}
+
+  {% assign display = false %}
+  {% assign display_min_qty = 0 %}
+  {% assign display_percent_off = 0 %}
+
+  {%- comment -%}
+    1) Multi-tier: config.tiers exists, products are at root
+  {%- endcomment -%}
+  {% if config.tiers and config.products %}
+    {% assign configured_products = config.products | default: empty %}
+
+    {% if configured_products contains current_product_gid %}
+      {%- comment -%}
+        Just use the FIRST tier for messaging.
+        You are responsible for ordering tiers in the admin UI (e.g. lowest minQty first).
+      {%- endcomment -%}
+      {% assign first_tier = config.tiers[0] %}
+      {% assign display_min_qty = first_tier.minQty | default: 2 %}
+      {% assign display_percent_off = first_tier.percentOff | default: 0 %}
+      {% if display_percent_off > 0 %}
+        {% assign display = true %}
+      {% endif %}
+    {% endif %}
+
+  {%- comment -%}
+    2) Legacy single-tier: products / minQty / percentOff at root
+  {%- endcomment -%}
+  {% elsif config.products %}
+    {% assign configured_products = config.products | default: empty %}
+    {% assign display_min_qty = config.minQty | default: 2 %}
+    {% assign display_percent_off = config.percentOff | default: 0 %}
+
+    {% if configured_products contains current_product_gid and display_percent_off > 0 %}
+      {% assign display = true %}
+    {% endif %}
+  {% endif %}
+
+  {% if display %}
+    <div class="volume-discount-widget">
+      Buy {{ display_min_qty }}, get {{ display_percent_off }}% off
+    </div>
+  {% endif %}
+{% endif %}
+
+{% schema %}
+{
+  "name": "Volume discount message",
+  "target": "section",
+  "templates": ["product"],
+  "settings": []
+}
+{% endschema %}

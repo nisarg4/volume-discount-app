@@ -1,0 +1,9 @@
+name = "volume-discount-theme-widget"
+handle = "volume-discount-theme-widget"
+type = "theme"
+uid = "1443b115-c6aa-52ce-eb12-4cc3df887e56d76610b8"
+
+[[blocks]]
+name = "Product volume discount"
+target = "section"
+file = "blocks/product-volume-discount.liquid"
